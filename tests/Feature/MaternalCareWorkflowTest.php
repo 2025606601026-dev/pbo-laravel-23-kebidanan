@@ -1,0 +1,101 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Mother;
+use App\Models\User;
+use App\Exceptions\MaternalCareException;
+use App\Services\HealthRecordService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Tests\TestCase;
+
+class MaternalCareWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_log_in_and_reach_the_dashboard(): void
+    {
+        $user = User::factory()->create(['email' => 'bidan@example.test', 'password' => 'BidanCare123!', 'role' => 'user']);
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'BidanCare123!'])
+            ->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertOk()->assertSee('Ringkasan pelayanan');
+    }
+
+    public function test_admin_can_create_and_search_for_a_mother(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->post(route('mothers.store'), [
+            'name' => 'Aulia Contoh', 'national_id' => 'TEST-001', 'date_of_birth' => '1998-01-01',
+            'phone' => '081234567890', 'address' => 'Pringsewu', 'blood_type' => 'O', 'gravida' => 2, 'status' => 'active',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('mothers', ['name' => 'Aulia Contoh', 'national_id' => 'TEST-001']);
+        $this->get(route('mothers.index', ['q' => 'Aulia']))->assertOk()->assertSee('Aulia Contoh');
+    }
+
+    public function test_user_can_create_an_antenatal_visit_related_to_a_mother(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $mother = Mother::create(['name' => 'Ibu Pemeriksaan', 'gravida' => 1, 'status' => 'active']);
+
+        $this->actingAs($user)->post(route('records.store', 'visits'), [
+            'mother_id' => $mother->id, 'visit_date' => '2026-12-01', 'gestational_week' => 24,
+            'blood_pressure' => '110/70', 'weight_kg' => 58.4, 'complaints' => 'Kontrol rutin',
+            'next_visit' => '2026-12-15', 'notes' => 'Catatan demo',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('antenatal_visits', [
+            'mother_id' => $mother->id, 'user_id' => $user->id, 'gestational_week' => 24,
+        ]);
+        $this->get(route('mothers.show', $mother))->assertOk()->assertSee('Pemeriksaan kehamilan');
+    }
+
+    public function test_user_cannot_delete_a_mother_but_admin_can(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mother = Mother::create(['name' => 'Ibu Akses', 'gravida' => 1, 'status' => 'active']);
+
+        $this->actingAs($user)->delete(route('mothers.destroy', $mother))->assertForbidden();
+        $this->actingAs($admin)->delete(route('mothers.destroy', $mother))->assertRedirect(route('mothers.index'));
+        $this->assertDatabaseMissing('mothers', ['id' => $mother->id]);
+    }
+
+    public function test_report_filters_appointments_by_date_range(): void
+    {
+        $user = User::factory()->create();
+        $mother = Mother::create(['name' => 'Ibu Laporan', 'gravida' => 1, 'status' => 'active']);
+        Appointment::create([
+            'mother_id' => $mother->id, 'user_id' => $user->id, 'scheduled_at' => '2026-12-15 09:00:00',
+            'reason' => 'Kontrol rutin', 'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($user)->get(route('reports.index', ['start' => '2026-12-01', 'end' => '2026-12-31']))
+            ->assertOk()->assertSee('Ibu Laporan')->assertSee('Kontrol rutin');
+    }
+
+    public function test_health_record_service_wraps_storage_failures_in_a_domain_exception(): void
+    {
+        $mother = new class extends Mother
+        {
+            public function healthRecords(): HasMany
+            {
+                throw new \RuntimeException('Simulated storage failure');
+            }
+        };
+
+        try {
+            (new HealthRecordService($mother))->createRecord([
+                'record_type' => 'Pemeriksaan', 'recorded_at' => '2026-12-01', 'details' => 'Contoh',
+            ]);
+            self::fail('Expected the service to wrap the persistence error.');
+        } catch (MaternalCareException $exception) {
+            self::assertSame('Catatan kesehatan gagal disimpan.', $exception->getMessage());
+            self::assertSame('Simulated storage failure', $exception->getPrevious()?->getMessage());
+        }
+    }
+}

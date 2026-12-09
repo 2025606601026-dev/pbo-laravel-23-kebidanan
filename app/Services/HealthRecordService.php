@@ -40,6 +40,11 @@ class HealthRecordService implements HealthRecordInterface
         return (new AntenatalCare($this->mother))->recommendedFollowUp($week);
     }
 
+    public function formatRecordedWeight(?float $weight): string
+    {
+        return $this->formatWeight($weight);
+    }
+
     public static function activeMotherLabel(): string
     {
         return 'Ibu aktif';

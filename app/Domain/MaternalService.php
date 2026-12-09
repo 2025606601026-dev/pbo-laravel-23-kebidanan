@@ -18,5 +18,10 @@ abstract class MaternalService
         return $this->mother;
     }
 
+    public function setMother(Mother $mother): void
+    {
+        $this->mother = $mother;
+    }
+
     abstract public function recommendedFollowUp(?int $gestationalWeek = null): string;
 }
