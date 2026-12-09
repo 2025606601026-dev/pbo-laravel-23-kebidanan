@@ -86,4 +86,5 @@ Tabel inti: `users`, `mothers`, `antenatal_visits`, `immunization_services`, `ap
 ![Dashboard BidanCare](docs/screenshots/dashboard.png)
 ![Profil Ibu](docs/screenshots/profil-ibu.png)
 ![Laporan](docs/screenshots/laporan.png)
-- Link GitHub dan video demo 15–20 menit: tambahkan setelah repository dan video dipublikasikan.
+- GitHub: https://github.com/2025606601026-dev/pbo-laravel-23-kebidanan
+- Video demo 15–20 menit: belum diunggah
