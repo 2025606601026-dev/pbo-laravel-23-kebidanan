@@ -87,4 +87,4 @@ Tabel inti: `users`, `mothers`, `antenatal_visits`, `immunization_services`, `ap
 ![Profil Ibu](docs/screenshots/profil-ibu.png)
 ![Laporan](docs/screenshots/laporan.png)
 - GitHub: https://github.com/2025606601026-dev/pbo-laravel-23-kebidanan
-- Video demo 15–20 menit: belum diunggah
+- Video demo 15–20 menit: [Tonton di YouTube](https://youtu.be/IAEucq16rcE)
