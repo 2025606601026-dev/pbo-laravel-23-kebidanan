@@ -117,6 +117,20 @@ class MaternalCareWorkflowTest extends TestCase
         $this->actingAs($user)->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
         $this->get(route('dashboard'))->assertRedirect(route('login'));
+    
+
+    public function test_mother_form_rejects_gravida_outside_the_allowed_range(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->from(route('mothers.create'))->post(route('mothers.store'), [
+            'name' => 'Ibu Validasi',
+            'gravida' => 0,
+            'status' => 'active',
+        ])->assertRedirect(route('mothers.create'))->assertSessionHasErrors('gravida');
+
+        $this->assertDatabaseMissing('mothers', ['name' => 'Ibu Validasi']);
     }
+
 
 
