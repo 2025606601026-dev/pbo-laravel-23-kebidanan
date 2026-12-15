@@ -16,6 +16,7 @@ Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/reports', ReportController::class)->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
     Route::resource('mothers', MotherController::class)->except(['destroy']);
     Route::delete('/mothers/{mother}', [MotherController::class, 'destroy'])->middleware('admin')->name('mothers.destroy');
     Route::get('/records/{type}', [CareRecordController::class, 'index'])->name('records.index');
