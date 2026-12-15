@@ -159,7 +159,24 @@ class MaternalCareWorkflowTest extends TestCase
         ])->assertRedirect(route('records.create', 'visits'))->assertSessionHasErrors('next_visit');
 
         $this->assertDatabaseCount('antenatal_visits', 0);
+    
+
+    public function test_regular_user_cannot_delete_a_service_record(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $mother = Mother::create(['name' => 'Ibu Catatan', 'gravida' => 1, 'status' => 'active']);
+        $appointment = Appointment::create([
+            'mother_id' => $mother->id,
+            'user_id' => $user->id,
+            'scheduled_at' => '2026-12-20 09:00:00',
+            'reason' => 'Kontrol rutin',
+            'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($user)->delete(route('records.destroy', ['appointments', $appointment->id]))->assertForbidden();
+        $this->assertDatabaseHas('appointments', ['id' => $appointment->id]);
     }
+
 
 
 
