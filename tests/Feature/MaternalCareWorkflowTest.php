@@ -145,7 +145,22 @@ class MaternalCareWorkflowTest extends TestCase
         ])->assertRedirect(route('mothers.create'))->assertSessionHasErrors('national_id');
 
         $this->assertDatabaseMissing('mothers', ['name' => 'Ibu Kedua']);
+    
+
+    public function test_next_antenatal_visit_cannot_precede_the_visit_date(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $mother = Mother::create(['name' => 'Ibu Jadwal', 'gravida' => 1, 'status' => 'active']);
+
+        $this->actingAs($user)->from(route('records.create', 'visits'))->post(route('records.store', 'visits'), [
+            'mother_id' => $mother->id,
+            'visit_date' => '2026-12-15',
+            'next_visit' => '2026-12-01',
+        ])->assertRedirect(route('records.create', 'visits'))->assertSessionHasErrors('next_visit');
+
+        $this->assertDatabaseCount('antenatal_visits', 0);
     }
+
 
 
 
