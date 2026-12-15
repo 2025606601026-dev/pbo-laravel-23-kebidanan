@@ -108,5 +108,15 @@ class MaternalCareWorkflowTest extends TestCase
         ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    
+
+    public function test_logout_ends_the_authenticated_session(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)->post(route('logout'))->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
+
 
