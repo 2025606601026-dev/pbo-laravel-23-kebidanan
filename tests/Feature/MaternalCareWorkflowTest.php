@@ -218,7 +218,20 @@ class MaternalCareWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Ibu Dalam Periode')
             ->assertDontSee('Ibu Di Luar Periode');
+    
+
+    public function test_report_can_be_downloaded_as_a_csv_file(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)->get(route('reports.export', [
+            'start' => '2026-12-01',
+            'end' => '2026-12-31',
+        ]))->assertOk()
+            ->assertDownload('laporan-bidancare.csv')
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
+
 
 
 
