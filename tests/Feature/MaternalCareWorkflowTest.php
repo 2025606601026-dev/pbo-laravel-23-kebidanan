@@ -130,7 +130,23 @@ class MaternalCareWorkflowTest extends TestCase
         ])->assertRedirect(route('mothers.create'))->assertSessionHasErrors('gravida');
 
         $this->assertDatabaseMissing('mothers', ['name' => 'Ibu Validasi']);
+    
+
+    public function test_mother_form_rejects_a_duplicate_national_id(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Mother::create(['name' => 'Ibu Pertama', 'national_id' => 'TEST-DUPLICATE', 'gravida' => 1, 'status' => 'active']);
+
+        $this->actingAs($admin)->from(route('mothers.create'))->post(route('mothers.store'), [
+            'name' => 'Ibu Kedua',
+            'national_id' => 'TEST-DUPLICATE',
+            'gravida' => 2,
+            'status' => 'active',
+        ])->assertRedirect(route('mothers.create'))->assertSessionHasErrors('national_id');
+
+        $this->assertDatabaseMissing('mothers', ['name' => 'Ibu Kedua']);
     }
+
 
 
 
