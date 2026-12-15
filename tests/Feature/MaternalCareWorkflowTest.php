@@ -192,7 +192,34 @@ class MaternalCareWorkflowTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'));
         $this->get(route('mothers.index'))->assertRedirect(route('login'));
         $this->get(route('reports.index'))->assertRedirect(route('login'));
+    
+
+    public function test_report_excludes_appointments_outside_the_selected_period(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $insideMother = Mother::create(['name' => 'Ibu Dalam Periode', 'gravida' => 1, 'status' => 'active']);
+        $outsideMother = Mother::create(['name' => 'Ibu Di Luar Periode', 'gravida' => 1, 'status' => 'active']);
+        Appointment::create([
+            'mother_id' => $insideMother->id,
+            'user_id' => $user->id,
+            'scheduled_at' => '2026-12-15 09:00:00',
+            'reason' => 'Kontrol Desember',
+            'status' => 'scheduled',
+        ]);
+        Appointment::create([
+            'mother_id' => $outsideMother->id,
+            'user_id' => $user->id,
+            'scheduled_at' => '2027-01-05 09:00:00',
+            'reason' => 'Kontrol Januari',
+            'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($user)->get(route('reports.index', ['start' => '2026-12-01', 'end' => '2026-12-31']))
+            ->assertOk()
+            ->assertSee('Ibu Dalam Periode')
+            ->assertDontSee('Ibu Di Luar Periode');
     }
+
 
 
 
