@@ -175,7 +175,18 @@ class MaternalCareWorkflowTest extends TestCase
 
         $this->actingAs($user)->delete(route('records.destroy', ['appointments', $appointment->id]))->assertForbidden();
         $this->assertDatabaseHas('appointments', ['id' => $appointment->id]);
+    
+
+    public function test_report_rejects_an_end_date_before_its_start_date(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)->get(route('reports.index', [
+            'start' => '2026-12-20',
+            'end' => '2026-12-01',
+        ]))->assertSessionHasErrors('end');
     }
+
 
 
 
