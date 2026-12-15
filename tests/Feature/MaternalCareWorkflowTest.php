@@ -185,7 +185,15 @@ class MaternalCareWorkflowTest extends TestCase
             'start' => '2026-12-20',
             'end' => '2026-12-01',
         ]))->assertSessionHasErrors('end');
+    
+
+    public function test_guest_is_redirected_to_login_from_protected_pages(): void
+    {
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('mothers.index'))->assertRedirect(route('login'));
+        $this->get(route('reports.index'))->assertRedirect(route('login'));
     }
+
 
 
 
