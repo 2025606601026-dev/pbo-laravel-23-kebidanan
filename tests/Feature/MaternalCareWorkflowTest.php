@@ -98,4 +98,15 @@ class MaternalCareWorkflowTest extends TestCase
             self::assertSame('Simulated storage failure', $exception->getPrevious()?->getMessage());
         }
     }
-}
+
+
+    public function test_invalid_login_credentials_are_rejected(): void
+    {
+        $this->from(route('login'))->post(route('login.store'), [
+            'email' => 'bidan@example.test',
+            'password' => 'kata-sandi-salah',
+        ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
